@@ -201,8 +201,11 @@ updates that reach users: those inside a plugin directory that are not `devDepen
 updates (the eval test projects under `evals/`, CI workflows, devDependencies) merge without a release
 and wait for the next manual release. Renovate's release step fails if the version fields listed above
 (and those in `package-lock.json`) are out of step. Renovate leaves `peerDependencies` alone: raising
-the supported OpenCode range is a release decision. It also copies the dependency ranges of an updated
-`package.json` into the root entry of its `package-lock.json`, which Renovate itself can leave stale.
+the supported OpenCode range is a release decision. For `dependencies`, `devDependencies` and
+`optionalDependencies` it raises the range in `package.json` with every update (`^2.0.27` becomes `^2.3.0`),
+so `package.json` and `package-lock.json` always change together. A package listed in both
+`peerDependencies` and `devDependencies`, such as `@opencode/plugin`, is therefore updated in
+`devDependencies` only, which can run ahead of the peer range.
 
 **Checks.** CI builds every branch and reports the result to the pull request; Renovate's automerge
 waits for a successful build. It runs:
