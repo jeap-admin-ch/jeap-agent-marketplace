@@ -212,8 +212,12 @@ waits for a successful build. It runs:
 
 - `node ci/check-versions.mjs --base origin/master`: all version fields above are the same
   `major.minor.patch` version, which is also the top section of `CHANGELOG.md` and `softwareVersion` in
-  `publiccode.yml`. Compared with `master`, a new version must be higher, and a change to the
-  `dependencies`, `peerDependencies` or `optionalDependencies` of a plugin's `package.json` needs one.
+  `publiccode.yml`. A change to the `dependencies`, `peerDependencies` or `optionalDependencies` of a
+  plugin's `package.json` needs a new version. A new version must be higher than the one `master` has
+  now and must not have a `CHANGELOG.md` section there yet, so a release branch that `master` has
+  overtaken fails once it is built again. The build only runs when the branch changes: if `master`
+  releases afterwards, the earlier result stays, and the merge conflict in the version fields or in
+  `CHANGELOG.md` is what stops the pull request.
 - For each plugin with a `package.json`: `package-lock.json` must be in step with it (`npm install
   --package-lock-only` changes nothing; if it does, run it and commit the result), then `npm ci`,
   `npm run typecheck`, `npm pack` and `ci/verify-tarball.mjs`.

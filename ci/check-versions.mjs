@@ -2,15 +2,18 @@
 // .github/workflows/opencode-plugin-release.yml before a release.
 //
 //   node ci/check-versions.mjs                     version fields in step (below)
-//   node ci/check-versions.mjs --base origin/master  also compares with the merge base of HEAD and <ref>
+//   node ci/check-versions.mjs --base origin/master  also compares with <ref>, the branch to merge into
 //
 // Version fields in step: every version field (the list below) has the same major.minor.patch version,
 // the top version section of CHANGELOG.md is that version, and so is softwareVersion in publiccode.yml.
 //
-// Compared with the merge base (--base):
-//   - a changed version must be higher, and must not have a CHANGELOG.md section on the base yet;
-//   - a change to dependencies, peerDependencies or optionalDependencies of a plugin's package.json
-//     needs a new version, because it reaches the plugin's users. devDependencies don't.
+// Compared with <ref> (--base):
+//   - what the branch changed is the difference to the merge base of HEAD and <ref>: the version, and
+//     the dependencies, peerDependencies or optionalDependencies of a plugin's package.json. A change to
+//     those needs a new version, because it reaches the plugin's users. devDependencies don't.
+//   - a new version must be higher than the version <ref> has now, and must not have a CHANGELOG.md
+//     section there yet. <ref> may have released since the branch was cut, so the merge base is not
+//     enough for this.
 //
 // The version fields and the plugin directories are the ones the Renovate release script uses
 // (scripts/update-marketplace-release.sh in jeap-renovate-config). Keep both in step: the release script
@@ -133,7 +136,7 @@ if (publiccode !== null && publiccodeVersion(publiccode) !== version) {
   errors.push(`softwareVersion in publiccode.yml is ${publiccodeVersion(publiccode) ?? "(missing)"}, expected ${version}.`)
 }
 
-// --- comparison with the merge base -----------------------------------------------------------------
+// --- comparison with the branch to merge into -------------------------------------------------------
 
 const baseIndex = process.argv.indexOf("--base")
 if (baseIndex !== -1) {
@@ -150,11 +153,15 @@ if (baseIndex !== -1) {
   if (baseMarketplace && typeof baseVersion === "string" && VERSION_PATTERN.test(baseVersion) && inStep) {
     const released = version !== baseVersion
     if (released) {
-      if (compareVersions(version, baseVersion) <= 0) {
-        errors.push(`The version went from ${baseVersion} to ${version}; a new version must be higher.`)
+      // Measured against <ref> as it is now, not against the merge base: <ref> may have released since.
+      const target = git("rev-parse", `${baseRef}^{commit}`).trim()
+      const targetVersion = readJson(MARKETPLACE, target)?.metadata?.version
+      const behind = target === base ? "" : ` ${baseRef} has moved on since the merge base; bring the branch up to date first.`
+      if (typeof targetVersion === "string" && VERSION_PATTERN.test(targetVersion) && compareVersions(version, targetVersion) <= 0) {
+        errors.push(`The new version ${version} must be higher than ${targetVersion}, the version of ${baseRef}.${behind}`)
       }
-      if (changelogVersions(readFile("CHANGELOG.md", base)).includes(version)) {
-        errors.push(`CHANGELOG.md on the merge base already has a section for ${version}; add a new section for the new version.`)
+      if (changelogVersions(readFile("CHANGELOG.md", target)).includes(version)) {
+        errors.push(`CHANGELOG.md of ${baseRef} already has a section for ${version}; add a new section for the new version.${behind}`)
       }
     }
 
