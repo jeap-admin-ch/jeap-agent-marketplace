@@ -6,6 +6,7 @@
   "plugins": [
     {
       "name": "jeap-dev-toolkit",
+      "version": "0.12.0",
       "source": {
         "source": "local",
         "path": "./plugins/jeap-dev-toolkit"

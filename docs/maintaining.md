@@ -172,8 +172,9 @@ The result must contain `migrate-confluence-docs` with `source: plugin`, the int
 1. Bump `version` in **all three** of `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`,
    and `plugins/jeap-dev-toolkit/package.json` (the OpenCode npm package) — keep all three in
    lockstep, one version per plugin release.
-2. Keep the version in the Claude/Copilot marketplace entry
-   (`.claude-plugin/marketplace.json`) in sync.
+2. Keep the version in both marketplace manifests in sync: the Claude/Copilot marketplace
+   (`.claude-plugin/marketplace.json`) and the plugin entry's `version` in the Codex marketplace
+   (`.agents/plugins/marketplace.json`).
 3. Add a `CHANGELOG.md` entry.
 4. Commit and push to the marketplace repository on GitHub
    (`jeap-admin-ch/jeap-agent-marketplace`); merging the version bump to `main` both makes the
@@ -191,6 +192,13 @@ Consumers then update with:
 | Claude Code | `/plugin marketplace update jeap`, then apply updates from the `/plugin` UI |
 | OpenAI Codex CLI | `codex plugin marketplace upgrade jeap` (re-run `codex plugin add <plugin-name>@jeap` if the version doesn't refresh) |
 | OpenCode | `opencode plugin update @jeap/jeap-opencode-plugin` |
+
+**Renovate updates.** Renovate (preset `default-agent-marketplace-oss` from `jeap-renovate-config`)
+patch-bumps the version and writes the `CHANGELOG.md` entry and `publiccode.yml` only for dependency
+updates that reach users: those inside a plugin directory that are not `devDependencies`. All other
+updates (the eval test projects under `evals/`, CI workflows, devDependencies) merge without a release
+and wait for the next manual release. Renovate's release step fails if the version fields listed above
+(and those in `package-lock.json`) are out of step.
 
 ## License
 
