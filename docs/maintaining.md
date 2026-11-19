@@ -9,6 +9,8 @@ is wired up, and how to add or release a plugin. End-user documentation lives in
 ```
 jeap-agent-marketplace/
 ├── README.md                              # user docs (marketplace level)
+├── ci/
+│   └── check-versions.mjs                 # version fields, CHANGELOG.md and publiccode.yml in step
 ├── docs/
 │   └── maintaining.md                     # this file
 ├── .github/
@@ -198,7 +200,23 @@ patch-bumps the version and writes the `CHANGELOG.md` entry and `publiccode.yml`
 updates that reach users: those inside a plugin directory that are not `devDependencies`. All other
 updates (the eval test projects under `evals/`, CI workflows, devDependencies) merge without a release
 and wait for the next manual release. Renovate's release step fails if the version fields listed above
-(and those in `package-lock.json`) are out of step.
+(and those in `package-lock.json`) are out of step. Renovate leaves `peerDependencies` alone: raising
+the supported OpenCode range is a release decision. It also copies the dependency ranges of an updated
+`package.json` into the root entry of its `package-lock.json`, which Renovate itself can leave stale.
+
+**Checks.** CI builds every branch and reports the result to the pull request; Renovate's automerge
+waits for a successful build. It runs:
+
+- `node ci/check-versions.mjs --base origin/master`: all version fields above are the same
+  `major.minor.patch` version, which is also the top section of `CHANGELOG.md` and `softwareVersion` in
+  `publiccode.yml`. Compared with `master`, a new version must be higher, and a change to the
+  `dependencies`, `peerDependencies` or `optionalDependencies` of a plugin's `package.json` needs one.
+- For each plugin with a `package.json`: `package-lock.json` must be in step with it (`npm install
+  --package-lock-only` changes nothing; if it does, run it and commit the result), then `npm ci`,
+  `npm run typecheck`, `npm pack` and `ci/verify-tarball.mjs`.
+
+The GitHub workflow runs `node ci/check-versions.mjs` too, before it releases to npm. The evals and the
+OpenCode smoke test don't run in that CI build.
 
 ## License
 

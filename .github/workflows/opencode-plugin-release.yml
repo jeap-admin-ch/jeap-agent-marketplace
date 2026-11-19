@@ -10,6 +10,7 @@ on:
       - '**' # every branch; tags are excluded so the release marker tag does not re-run CI
     paths:
       - 'plugins/jeap-dev-toolkit/**'
+      - 'ci/**'
       - '.github/workflows/opencode-plugin-release.yml'
   workflow_dispatch:
 
@@ -40,6 +41,11 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: ${{ env.PLUGIN_ROOT }}/package-lock.json
+
+      # CI runs the same check on every branch; here it stops a release from main with version
+      # fields, CHANGELOG.md or publiccode.yml out of step.
+      - name: Check version fields
+        run: node ci/check-versions.mjs
 
       - name: Install dependencies
         working-directory: ${{ env.PLUGIN_ROOT }}
